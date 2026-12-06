@@ -1,0 +1,1386 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vepsän sanad — вепсские слова</title>
+<meta name="description" content="Приложение для изучения и повторения слов вепсского языка: карточки, тесты, озвучка и примеры употребления.">
+<meta name="theme-color" content="#2f6b57">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Vepsän sanad">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+  :root {
+    --bg: #eef2ee;
+    --panel: #ffffff;
+    --ink: #1f2b26;
+    --muted: #6b7c74;
+    --accent: #2f6b57;
+    --accent-soft: #d7e6de;
+    --ok: #2e7d4f;
+    --bad: #b3453c;
+    --line: #d5ded8;
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    line-height: 1.45;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 20px 14px 40px;
+  }
+  .app { width: 100%; max-width: 720px; }
+
+  header.top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .brand { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .brand h1 { font-size: 22px; margin: 0; letter-spacing: .2px; }
+  .brand span { color: var(--muted); font-size: 13px; }
+
+  .tabs { display: flex; gap: 6px; background: var(--panel); padding: 5px; border-radius: 999px; border: 1px solid var(--line); }
+  .tabs button {
+    border: 0; background: transparent; color: var(--muted);
+    padding: 8px 14px; border-radius: 999px; cursor: pointer;
+    font-size: 14px; font-weight: 600;
+  }
+  .tabs button.active { background: var(--accent); color: #fff; }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 22px;
+    margin-bottom: 16px;
+  }
+  .card h2 { margin: 0 0 14px; font-size: 17px; }
+
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .row + .row { margin-top: 12px; }
+  label.field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); font-weight: 600; }
+  select, input[type="text"] {
+    font: inherit; color: var(--ink);
+    background: #fbfcfb;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 10px 12px;
+    min-width: 180px;
+  }
+  input[type="text"] { width: 100%; }
+  select:focus, input[type="text"]:focus, button:focus-visible {
+    outline: 2px solid var(--accent); outline-offset: 1px;
+  }
+
+  button.btn {
+    font: inherit; font-weight: 600; cursor: pointer;
+    border-radius: 12px; padding: 12px 18px;
+    border: 1px solid var(--line); background: #fbfcfb; color: var(--ink);
+  }
+  button.btn:hover { background: #f2f6f3; }
+  button.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.btn.primary:hover { background: #275a49; }
+  button.btn.ghost { background: transparent; }
+  button.btn.danger { color: var(--bad); border-color: #e3c4c1; }
+  button.btn:disabled { opacity: .5; cursor: default; }
+  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+
+  .modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+  .mode {
+    text-align: left; cursor: pointer;
+    background: #fbfcfb; border: 1px solid var(--line); border-radius: 14px;
+    padding: 16px; font: inherit; color: var(--ink);
+  }
+  .mode:hover { border-color: var(--accent); background: #f4f8f5; }
+  .mode strong { display: block; font-size: 15px; margin-bottom: 4px; }
+  .mode small { color: var(--muted); font-size: 13px; }
+
+  .progress-line { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+  .bar { height: 8px; background: var(--accent-soft); border-radius: 999px; overflow: hidden; margin-bottom: 20px; }
+  .bar > div { height: 100%; width: 0; background: var(--accent); transition: width .25s ease; }
+
+  .flashcard {
+    perspective: 1200px;
+    cursor: pointer;
+    user-select: none;
+    margin-bottom: 18px;
+  }
+  .flashcard-inner {
+    position: relative;
+    min-height: 220px;
+    transition: transform .45s ease;
+    transform-style: preserve-3d;
+  }
+  .flashcard.flipped .flashcard-inner { transform: rotateY(180deg); }
+  .face {
+    position: absolute; inset: 0;
+    backface-visibility: hidden;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 10px; padding: 24px; text-align: center;
+    border-radius: var(--radius);
+    border: 1px solid var(--line);
+    background: #fbfcfb;
+  }
+  .face.back { transform: rotateY(180deg); background: var(--accent-soft); }
+  .face .word { font-size: clamp(26px, 6vw, 40px); font-weight: 700; letter-spacing: .3px; }
+  .face .hint { color: var(--muted); font-size: 13px; }
+  .face .theme-tag { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .8px; }
+
+  .options { display: grid; gap: 10px; }
+  .option {
+    text-align: left; font: inherit; cursor: pointer;
+    padding: 14px 16px; border-radius: 12px;
+    border: 1px solid var(--line); background: #fbfcfb; color: var(--ink);
+  }
+  .option:hover:not(:disabled) { border-color: var(--accent); }
+  .option.correct { background: #e3f2e8; border-color: var(--ok); color: var(--ok); font-weight: 600; }
+  .option.wrong { background: #fbe9e7; border-color: var(--bad); color: var(--bad); font-weight: 600; }
+  .option:disabled { cursor: default; }
+
+  .prompt-word { font-size: clamp(24px, 5vw, 34px); font-weight: 700; text-align: center; margin: 6px 0 18px; }
+  .feedback { margin-top: 14px; font-weight: 600; min-height: 22px; }
+  .feedback.ok { color: var(--ok); }
+  .feedback.bad { color: var(--bad); }
+
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+  .stat { background: #fbfcfb; border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+  .stat .value { font-size: 26px; font-weight: 700; }
+  .stat .label { font-size: 13px; color: var(--muted); }
+
+  .mistake-list { list-style: none; padding: 0; margin: 12px 0 0; }
+  .mistake-list li {
+    display: flex; justify-content: space-between; gap: 12px;
+    padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 15px;
+  }
+  .mistake-list li:last-child { border-bottom: 0; }
+  .mistake-list .ru { color: var(--muted); }
+
+  .speak-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 44px; height: 44px; padding: 0;
+    border-radius: 50%; border: 1px solid var(--line);
+    background: #fbfcfb; color: var(--accent); cursor: pointer;
+    font-size: 20px; line-height: 1; flex: none;
+  }
+  .speak-btn:hover { background: var(--accent-soft); border-color: var(--accent); }
+  .speak-btn:active { transform: scale(.95); }
+  .speak-btn.small { width: 34px; height: 34px; font-size: 16px; }
+  .speak-btn.speaking { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .word-line { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; }
+  .prompt-line { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 6px 0 18px; }
+  .prompt-line .prompt-word { margin: 0; }
+  .mistake-list .left { display: flex; align-items: center; gap: 8px; }
+  .voice-note { font-size: 13px; color: var(--muted); margin: 10px 0 0; }
+
+  /* Примеры употребления */
+  .example {
+    margin-top: 14px; padding: 12px 14px;
+    border-left: 3px solid var(--accent);
+    background: var(--accent-soft);
+    border-radius: 0 12px 12px 0;
+    text-align: left;
+  }
+  .example .ex-vep { font-size: 16px; font-weight: 600; }
+  .example .ex-ru { font-size: 14px; color: var(--muted); margin-top: 2px; }
+  .example .ex-label { font-size: 11px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); margin-bottom: 4px; }
+  .example-line { display: flex; align-items: flex-start; gap: 8px; }
+  .example-line > div { flex: 1; }
+  .face .example { width: 100%; margin-top: 4px; }
+  .face .example .ex-vep { font-size: 15px; }
+  .face .example .ex-ru { font-size: 13px; }
+  .mistake-list .ex { display: block; font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .mistake-list .left { flex-direction: column; align-items: flex-start; gap: 2px; }
+  .mistake-list .word-row { display: flex; align-items: center; gap: 8px; }
+  .mistake-list .ex .ex-vep { color: var(--ink); }
+  .mistake-list li { align-items: flex-start; }
+  .mistake-list .right { text-align: right; flex: none; }
+
+  .hidden { display: none !important; }
+  .muted { color: var(--muted); font-size: 14px; }
+  .center { text-align: center; }
+  .big-score { font-size: 44px; font-weight: 700; margin: 6px 0; }
+
+  @media (max-width: 520px) {
+    header.top { flex-direction: column; align-items: stretch; }
+    .tabs { justify-content: center; }
+    .card { padding: 16px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <h1>Vepsän sanad</h1>
+      <span>вепсские слова</span>
+    </div>
+    <nav class="tabs" id="tabs">
+      <button data-view="home" class="active">Учить</button>
+      <button data-view="stats">Статистика</button>
+    </nav>
+  </header>
+
+  <!-- ЭКРАН: НАСТРОЙКА СЕССИИ -->
+  <section id="view-home">
+    <div class="card">
+      <h2>Новая сессия</h2>
+      <div class="row">
+        <label class="field">Тема
+          <select id="themeSelect"></select>
+        </label>
+        <label class="field">Слов в сессии
+          <select id="countSelect">
+            <option value="10">10</option>
+            <option value="20" selected>20</option>
+            <option value="all">Все</option>
+          </select>
+        </label>
+      </div>
+      <div class="row" style="margin-top:14px">
+        <label class="field" style="flex-direction:row;align-items:center;gap:8px;color:var(--ink)">
+          <input type="checkbox" id="autoSpeak" style="width:18px;height:18px;accent-color:var(--accent)">
+          Озвучивать слово автоматически
+        </label>
+      </div>
+      <p class="muted" id="poolInfo" style="margin:12px 0 0"></p>
+      <p class="voice-note" id="voiceNote"></p>
+    </div>
+
+    <div class="card">
+      <h2>Выберите режим</h2>
+      <div class="modes">
+        <button class="mode" data-mode="cards">
+          <strong>Карточки</strong>
+          <small>Слово → переворот → перевод. Отмечайте «Знаю» / «Не знаю».</small>
+        </button>
+        <button class="mode" data-mode="choice">
+          <strong>Тест с вариантами</strong>
+          <small>Вепсское слово и 4 варианта перевода.</small>
+        </button>
+        <button class="mode" data-mode="typing">
+          <strong>Ввод перевода</strong>
+          <small>Напишите русский перевод по памяти.</small>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ЭКРАН: СЕССИЯ -->
+  <section id="view-session" class="hidden">
+    <div class="card">
+      <div class="progress-line">
+        <span id="sessionMode"></span>
+        <span id="sessionCounter"></span>
+      </div>
+      <div class="bar"><div id="sessionBar"></div></div>
+
+      <!-- Карточки -->
+      <div id="cardsBlock" class="hidden">
+        <div class="flashcard" id="flashcard" role="button" tabindex="0" aria-label="Перевернуть карточку">
+          <div class="flashcard-inner">
+            <div class="face front">
+              <div class="theme-tag" id="cardTheme"></div>
+              <div class="word-line">
+                <div class="word" id="cardWord"></div>
+                <button class="speak-btn" id="btnSpeakCard" type="button" title="Прослушать слово" aria-label="Прослушать слово">🔊</button>
+              </div>
+              <div class="hint">нажмите или пробел, чтобы увидеть перевод</div>
+            </div>
+            <div class="face back">
+              <div class="theme-tag">перевод</div>
+              <div class="word" id="cardTranslation"></div>
+              <div class="example" id="cardExample">
+                <div class="ex-label">пример</div>
+                <div class="example-line">
+                  <div>
+                    <div class="ex-vep" id="cardExampleVep"></div>
+                    <div class="ex-ru" id="cardExampleRu"></div>
+                  </div>
+                  <button class="speak-btn small" id="btnSpeakExampleCard" type="button" title="Прослушать пример" aria-label="Прослушать пример">🔊</button>
+                </div>
+              </div>
+              <div class="hint">знаете это слово?</div>
+            </div>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn primary" id="btnKnow" disabled>Знаю</button>
+          <button class="btn" id="btnDontKnow" disabled>Не знаю</button>
+        </div>
+      </div>
+
+      <!-- Тест с вариантами -->
+      <div id="choiceBlock" class="hidden">
+        <div class="prompt-line">
+          <div class="prompt-word" id="choiceWord"></div>
+          <button class="speak-btn" id="btnSpeakChoice" type="button" title="Прослушать слово" aria-label="Прослушать слово">🔊</button>
+        </div>
+        <div class="options" id="choiceOptions"></div>
+        <div class="feedback" id="choiceFeedback"></div>
+        <div class="example hidden" id="choiceExample">
+          <div class="ex-label">пример</div>
+          <div class="example-line">
+            <div>
+              <div class="ex-vep" id="choiceExampleVep"></div>
+              <div class="ex-ru" id="choiceExampleRu"></div>
+            </div>
+            <button class="speak-btn small" id="btnSpeakExampleChoice" type="button" title="Прослушать пример" aria-label="Прослушать пример">🔊</button>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn primary hidden" id="btnChoiceNext">Дальше</button>
+        </div>
+      </div>
+
+      <!-- Ввод перевода -->
+      <div id="typingBlock" class="hidden">
+        <div class="prompt-line">
+          <div class="prompt-word" id="typingWord"></div>
+          <button class="speak-btn" id="btnSpeakTyping" type="button" title="Прослушать слово" aria-label="Прослушать слово">🔊</button>
+        </div>
+        <input type="text" id="typingInput" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Введите перевод…">
+        <div class="feedback" id="typingFeedback"></div>
+        <div class="example hidden" id="typingExample">
+          <div class="ex-label">пример</div>
+          <div class="example-line">
+            <div>
+              <div class="ex-vep" id="typingExampleVep"></div>
+              <div class="ex-ru" id="typingExampleRu"></div>
+            </div>
+            <button class="speak-btn small" id="btnSpeakExampleTyping" type="button" title="Прослушать пример" aria-label="Прослушать пример">🔊</button>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn primary" id="btnTypingCheck">Проверить</button>
+          <button class="btn hidden" id="btnTypingNext">Дальше</button>
+          <button class="btn ghost" id="btnTypingSkip">Не знаю</button>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn ghost" id="btnQuit">Завершить сессию</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ЭКРАН: РЕЗУЛЬТАТЫ -->
+  <section id="view-result" class="hidden">
+    <div class="card center">
+      <h2>Сессия завершена</h2>
+      <div class="big-score" id="resultScore"></div>
+      <p class="muted" id="resultDetail"></p>
+      <div class="btn-row" style="justify-content:center">
+        <button class="btn primary" id="btnRepeatMistakes">Повторить ошибки</button>
+        <button class="btn" id="btnNewSession">Новая сессия</button>
+      </div>
+    </div>
+    <div class="card hidden" id="mistakesCard">
+      <h2>Слова с ошибками</h2>
+      <ul class="mistake-list" id="mistakeList"></ul>
+    </div>
+  </section>
+
+  <!-- ЭКРАН: СТАТИСТИКА -->
+  <section id="view-stats" class="hidden">
+    <div class="card">
+      <h2>Общий прогресс</h2>
+      <div class="stats-grid">
+        <div class="stat"><div class="value" id="statTotal">0</div><div class="label">слов в словаре</div></div>
+        <div class="stat"><div class="value" id="statLearned">0</div><div class="label">изучено</div></div>
+        <div class="stat"><div class="value" id="statStreak">0</div><div class="label">дней подряд</div></div>
+        <div class="stat"><div class="value" id="statSessions">0</div><div class="label">сессий пройдено</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Точность по режимам</h2>
+      <div class="stats-grid">
+        <div class="stat"><div class="value" id="accCards">—</div><div class="label">карточки</div></div>
+        <div class="stat"><div class="value" id="accChoice">—</div><div class="label">варианты</div></div>
+        <div class="stat"><div class="value" id="accTyping">—</div><div class="label">ввод</div></div>
+      </div>
+      <p class="muted" style="margin:14px 0 0">Слово считается изученным, если в последних ответах по нему не было ошибок.</p>
+    </div>
+    <div class="card">
+      <h2>Сброс</h2>
+      <p class="muted" style="margin-top:0">Удаляет весь прогресс, статистику и настройки на этом устройстве.</p>
+      <button class="btn danger" id="btnReset">Сбросить прогресс</button>
+    </div>
+  </section>
+</div>
+
+<script>
+/* ============================================================
+   СЛОВАРЬ
+   Формат: { vepps: "слово", ru: "перевод", theme: "тема" }
+   Несколько вариантов перевода разделяются символом "/".
+   Чтобы заменить словарь — отредактируйте массив WORDS.
+   ============================================================ */
+/* Примеры употребления: ex — фраза на вепсском, exRu — её перевод.
+   Примеры простые и учебные: показывают слово в типичной форме
+   и в контексте, а не заменяют собой словарную статью. */
+const WORDS = [
+  // Природа
+  { vepps: "mec", ru: "лес", theme: "Природа", ex: "Mecas om äi püd.", exRu: "В лесу много деревьев." },
+  { vepps: "järv", ru: "озеро", theme: "Природа", ex: "Järv om süvä.", exRu: "Озеро глубокое." },
+  { vepps: "jogi", ru: "река", theme: "Природа", ex: "Jogi jokseb küläs.", exRu: "Река течёт через деревню." },
+  { vepps: "ma", ru: "земля", theme: "Природа", ex: "Ma om märg vihman jäl'ghe.", exRu: "Земля мокрая после дождя." },
+  { vepps: "taivaz", ru: "небо", theme: "Природа", ex: "Taivaz om sinine.", exRu: "Небо синее." },
+  { vepps: "päiväine", ru: "солнце", theme: "Природа", ex: "Päiväine paštab.", exRu: "Солнце светит." },
+  { vepps: "ku", ru: "луна", theme: "Природа", ex: "Öl ku paštab taivhas.", exRu: "Ночью луна светит на небе." },
+  { vepps: "tähtaz", ru: "звезда", theme: "Природа", ex: "Taivhas om äi tähtazid.", exRu: "На небе много звёзд." },
+  { vepps: "vezi", ru: "вода", theme: "Природа", ex: "Vezi om vilu.", exRu: "Вода холодная." },
+  { vepps: "tuli", ru: "огонь", theme: "Природа", ex: "Tuli palab kodžus.", exRu: "Огонь горит в костре." },
+  { vepps: "lumi", ru: "снег", theme: "Природа", ex: "Tal'vel om lumi.", exRu: "Зимой есть снег." },
+  { vepps: "jä", ru: "лёд", theme: "Природа", ex: "Järves om jä.", exRu: "На озере лёд." },
+  { vepps: "vihm", ru: "дождь", theme: "Природа", ex: "Vihm tuleb.", exRu: "Идёт дождь." },
+  { vepps: "tullei", ru: "ветер", theme: "Природа", ex: "Tullei puhub merespäi.", exRu: "Ветер дует с моря." },
+  { vepps: "pil'v", ru: "облако", theme: "Природа", ex: "Taivhas om pil'vid.", exRu: "На небе облака." },
+  { vepps: "kivi", ru: "камень", theme: "Природа", ex: "Randas om sur' kivi.", exRu: "На берегу большой камень." },
+  { vepps: "mägi", ru: "гора", theme: "Природа", ex: "Mägi om korged.", exRu: "Гора высокая." },
+  { vepps: "pöud", ru: "поле", theme: "Природа", ex: "Pöudol kazvab rugiž.", exRu: "На поле растёт рожь." },
+  { vepps: "hein", ru: "трава", theme: "Природа", ex: "Hein om vihand.", exRu: "Трава зелёная." },
+  { vepps: "kukkaz", ru: "цветок", theme: "Природа", ex: "Sades kazvab čoma kukkaz.", exRu: "В саду растёт красивый цветок." },
+  { vepps: "pu", ru: "дерево", theme: "Природа", ex: "Kodinno om sur' pu.", exRu: "Возле дома большое дерево." },
+  { vepps: "lehtez", ru: "лист", theme: "Природа", ex: "Sügüzel lehtez lankteb.", exRu: "Осенью лист падает." },
+  { vepps: "sambal", ru: "мох", theme: "Природа", ex: "Mecas kivi päi om sambal.", exRu: "В лесу на камне мох." },
+  { vepps: "samb", ru: "болото", theme: "Природа", ex: "Sambas om marjoid.", exRu: "На болоте есть ягоды." },
+  { vepps: "rand", ru: "берег", theme: "Природа", ex: "Lapsed ujudas randas.", exRu: "Дети купаются у берега." },
+  { vepps: "meri", ru: "море", theme: "Природа", ex: "Meri om sur' da süvä.", exRu: "Море большое и глубокое." },
+  { vepps: "sade", ru: "сад", theme: "Природа", ex: "Sades kazvaba ounad.", exRu: "В саду растут яблоки." },
+  { vepps: "päivä", ru: "день", theme: "Природа", ex: "Päivä om läm' da čoma.", exRu: "День тёплый и хороший." },
+
+  // Животные
+  { vepps: "kodiživat", ru: "домашнее животное", theme: "Животные", ex: "Lehm om kodiživat.", exRu: "Корова — домашнее животное." },
+  { vepps: "koir", ru: "собака", theme: "Животные", ex: "Koir haukub pihas.", exRu: "Собака лает во дворе." },
+  { vepps: "kaži", ru: "кошка", theme: "Животные", ex: "Kaži magadab laval.", exRu: "Кошка спит на полу." },
+  { vepps: "hebo", ru: "лошадь", theme: "Животные", ex: "Hebo om sur' da vägev.", exRu: "Лошадь большая и сильная." },
+  { vepps: "lehm", ru: "корова", theme: "Животные", ex: "Lehm andab piimad.", exRu: "Корова даёт молоко." },
+  { vepps: "lambaz", ru: "овца", theme: "Животные", ex: "Lambaz om pehmed.", exRu: "Овца мягкая." },
+  { vepps: "siga", ru: "свинья", theme: "Животные", ex: "Siga om sauvas.", exRu: "Свинья в сарае." },
+  { vepps: "kana", ru: "курица", theme: "Животные", ex: "Kana munib munad.", exRu: "Курица несёт яйца." },
+  { vepps: "kukoi", ru: "петух", theme: "Животные", ex: "Kukoi pajatab homendesel.", exRu: "Петух поёт утром." },
+  { vepps: "händikaz", ru: "волк", theme: "Животные", ex: "Händikaz eläb mecas.", exRu: "Волк живёт в лесу." },
+  { vepps: "karhu", ru: "медведь", theme: "Животные", ex: "Karhu om sur' živat.", exRu: "Медведь — большое животное." },
+  { vepps: "reboi", ru: "лиса", theme: "Животные", ex: "Reboi om čoma da meletai.", exRu: "Лиса красивая и хитрая." },
+  { vepps: "jäniš", ru: "заяц", theme: "Животные", ex: "Jäniš jokseb teravas.", exRu: "Заяц бежит быстро." },
+  { vepps: "hirv", ru: "лось", theme: "Животные", ex: "Hirv om mecas.", exRu: "Лось в лесу." },
+  { vepps: "orav", ru: "белка", theme: "Животные", ex: "Orav istub puš.", exRu: "Белка сидит на дереве." },
+  { vepps: "lind", ru: "птица", theme: "Животные", ex: "Lind pajatab puš.", exRu: "Птица поёт на дереве." },
+  { vepps: "kala", ru: "рыба", theme: "Животные", ex: "Kala ujub järves.", exRu: "Рыба плавает в озере." },
+  { vepps: "kärbäine", ru: "муха", theme: "Животные", ex: "Kärbäine lendab iknas.", exRu: "Муха летает у окна." },
+  { vepps: "bumbak", ru: "жук", theme: "Животные", ex: "Bumbak om heinas.", exRu: "Жук в траве." },
+  { vepps: "mado", ru: "змея", theme: "Животные", ex: "Mado om mecas.", exRu: "Змея в лесу." },
+  { vepps: "sorzu", ru: "утка", theme: "Животные", ex: "Sorzu ujub järves.", exRu: "Утка плавает в озере." },
+  { vepps: "kurg", ru: "журавль", theme: "Животные", ex: "Kurg lendab taivhas.", exRu: "Журавль летит в небе." },
+  { vepps: "pähk", ru: "орех", theme: "Животные", ex: "Orav söb pähkid.", exRu: "Белка ест орехи." },
+  { vepps: "mezi", ru: "мёд", theme: "Животные", ex: "Mezi om maged.", exRu: "Мёд сладкий." },
+
+  // Семья
+  { vepps: "mama", ru: "мама", theme: "Семья", ex: "Mama om kodiš.", exRu: "Мама дома." },
+  { vepps: "tata", ru: "папа", theme: "Семья", ex: "Tata radab lidnas.", exRu: "Папа работает в городе." },
+  { vepps: "mamoi", ru: "бабушка", theme: "Семья", ex: "Mamoi eläb küläs.", exRu: "Бабушка живёт в деревне." },
+  { vepps: "dedoi", ru: "дедушка", theme: "Семья", ex: "Dedoi om vanh mez'.", exRu: "Дедушка — старый мужчина." },
+  { vepps: "poig", ru: "сын", theme: "Семья", ex: "Minun poig om školas.", exRu: "Мой сын в школе." },
+  { vepps: "tütär", ru: "дочь", theme: "Семья", ex: "Tütär lugedab kirjad.", exRu: "Дочь читает книгу." },
+  { vepps: "vel'l'", ru: "брат", theme: "Семья", ex: "Vel'l' om minun kodiš.", exRu: "Брат у меня дома." },
+  { vepps: "sizar", ru: "сестра", theme: "Семья", ex: "Sizar radab školas.", exRu: "Сестра работает в школе." },
+  { vepps: "ak", ru: "жена", theme: "Семья", ex: "Minun ak om čoma.", exRu: "Моя жена красивая." },
+  { vepps: "mužik", ru: "муж", theme: "Семья", ex: "Mužik tuleb radospäi.", exRu: "Муж приходит с работы." },
+  { vepps: "laps'", ru: "ребёнок", theme: "Семья", ex: "Laps' magadab.", exRu: "Ребёнок спит." },
+  { vepps: "kanz", ru: "семья", theme: "Семья", ex: "Meiden kanz om sur'.", exRu: "Наша семья большая." },
+  { vepps: "tädi", ru: "тётя", theme: "Семья", ex: "Tädi tuleb homen.", exRu: "Тётя придёт завтра." },
+  { vepps: "d'äd'", ru: "дядя", theme: "Семья", ex: "D'äd' om lidnas.", exRu: "Дядя в городе." },
+  { vepps: "ristit", ru: "родственник", theme: "Семья", ex: "Hän om minun ristit.", exRu: "Он мой родственник." },
+  { vepps: "mez'", ru: "мужчина", theme: "Семья", ex: "Se mez' radab mecas.", exRu: "Этот мужчина работает в лесу." },
+  { vepps: "naine", ru: "женщина", theme: "Семья", ex: "Naine ostab leibäd.", exRu: "Женщина покупает хлеб." },
+  { vepps: "priha", ru: "парень", theme: "Семья", ex: "Priha om nuor.", exRu: "Парень молодой." },
+  { vepps: "neižne", ru: "девушка", theme: "Семья", ex: "Neižne pajatab pajod.", exRu: "Девушка поёт песню." },
+  { vepps: "rahavaz", ru: "старик", theme: "Семья", ex: "Rahavaz istub penzhal.", exRu: "Старик сидит на скамье." },
+
+  // Дом
+  { vepps: "kodi", ru: "дом", theme: "Дом", ex: "Minun kodi om küläs.", exRu: "Мой дом в деревне." },
+  { vepps: "pert'", ru: "изба", theme: "Дом", ex: "Pert' om vanh.", exRu: "Изба старая." },
+  { vepps: "uks'", ru: "дверь", theme: "Дом", ex: "Uks' om avoin.", exRu: "Дверь открыта." },
+  { vepps: "ikun", ru: "окно", theme: "Дом", ex: "Ikunas om läm' päiväine.", exRu: "В окне тёплое солнце." },
+  { vepps: "sein", ru: "стена", theme: "Дом", ex: "Sein om vauged.", exRu: "Стена белая." },
+  { vepps: "katus", ru: "крыша", theme: "Дом", ex: "Katus om uz'.", exRu: "Крыша новая." },
+  { vepps: "lavat'", ru: "потолок", theme: "Дом", ex: "Lavat' om korged.", exRu: "Потолок высокий." },
+  { vepps: "ma", ru: "пол", theme: "Дом", ex: "Ma om puhthad.", exRu: "Пол чистый." },
+  { vepps: "stol", ru: "стол", theme: "Дом", ex: "Stolal om leib da te.", exRu: "На столе хлеб и чай." },
+  { vepps: "ižand", ru: "хозяин", theme: "Дом", ex: "Ižand om kodiš.", exRu: "Хозяин дома." },
+  { vepps: "pä", ru: "голова", theme: "Дом", ex: "Minun pä om kibu.", exRu: "У меня болит голова." },
+  { vepps: "sija", ru: "место", theme: "Дом", ex: "Nece om hüvä sija.", exRu: "Это хорошее место." },
+  { vepps: "küks'", ru: "кухня", theme: "Дом", ex: "Mama om kükses.", exRu: "Мама на кухне." },
+  { vepps: "sau", ru: "сарай", theme: "Дом", ex: "Sau om kodin taga.", exRu: "Сарай за домом." },
+  { vepps: "küud", ru: "баня", theme: "Дом", ex: "Lähtem küudhe.", exRu: "Пойдём в баню." },
+  { vepps: "lamp", ru: "лампа", theme: "Дом", ex: "Lamp paštab.", exRu: "Лампа светит." },
+  { vepps: "peitsed", ru: "ключ", theme: "Дом", ex: "Peitsed om stolal.", exRu: "Ключ на столе." },
+  { vepps: "kell'", ru: "колокол", theme: "Дом", ex: "Kell' pagižeb.", exRu: "Колокол звонит." },
+  { vepps: "kibu", ru: "боль", theme: "Дом", ex: "Kibu om sur'.", exRu: "Боль сильная." },
+  { vepps: "sänkü", ru: "кровать", theme: "Дом", ex: "Laps' magadab sänküs.", exRu: "Ребёнок спит в кровати." },
+
+  // Еда
+  { vepps: "söm", ru: "еда", theme: "Еда", ex: "Söm om stolal.", exRu: "Еда на столе." },
+  { vepps: "leib", ru: "хлеб", theme: "Еда", ex: "Leib om uz' da läm'.", exRu: "Хлеб свежий и тёплый." },
+  { vepps: "piim", ru: "молоко", theme: "Еда", ex: "Jom piimad.", exRu: "Пьём молоко." },
+  { vepps: "voi", ru: "масло", theme: "Еда", ex: "Leibal om void.", exRu: "На хлебе масло." },
+  { vepps: "liha", ru: "мясо", theme: "Еда", ex: "Keitoz om lihanke.", exRu: "Суп с мясом." },
+  { vepps: "kala", ru: "рыба", theme: "Еда", ex: "Söm kalaad.", exRu: "Едим рыбу." },
+  { vepps: "mun", ru: "яйцо", theme: "Еда", ex: "Kana munib munan.", exRu: "Курица несёт яйцо." },
+  { vepps: "suol", ru: "соль", theme: "Еда", ex: "Panda suolad keitozhe.", exRu: "Положи соль в суп." },
+  { vepps: "sahar", ru: "сахар", theme: "Еда", ex: "Te om saharanke.", exRu: "Чай с сахаром." },
+  { vepps: "te", ru: "чай", theme: "Еда", ex: "Jom te.", exRu: "Пьём чай." },
+  { vepps: "kofe", ru: "кофе", theme: "Еда", ex: "Hän jodab kofed.", exRu: "Он пьёт кофе." },
+  { vepps: "vezi", ru: "вода", theme: "Еда", ex: "Anna minule vezid.", exRu: "Дай мне воды." },
+  { vepps: "marj", ru: "ягода", theme: "Еда", ex: "Marj om maged.", exRu: "Ягода сладкая." },
+  { vepps: "oun", ru: "яблоко", theme: "Еда", ex: "Oun om rusked.", exRu: "Яблоко красное." },
+  { vepps: "kartohk", ru: "картофель", theme: "Еда", ex: "Kartohk kazvab pöudol.", exRu: "Картофель растёт на поле." },
+  { vepps: "kapust", ru: "капуста", theme: "Еда", ex: "Kapust om vihand.", exRu: "Капуста зелёная." },
+  { vepps: "sibul", ru: "лук", theme: "Еда", ex: "Sibul om terav.", exRu: "Лук острый." },
+  { vepps: "kagra", ru: "овёс", theme: "Еда", ex: "Kagra kazvab pöudol.", exRu: "Овёс растёт на поле." },
+  { vepps: "rugiž", ru: "рожь", theme: "Еда", ex: "Rugižespäi tehtas leibäd.", exRu: "Из ржи делают хлеб." },
+  { vepps: "pudr", ru: "каша", theme: "Еда", ex: "Homendesel söm pudrad.", exRu: "Утром едим кашу." },
+  { vepps: "keitoz", ru: "суп", theme: "Еда", ex: "Keitoz om läm'.", exRu: "Суп горячий." },
+  { vepps: "pirg", ru: "пирог", theme: "Еда", ex: "Mamoi tegeb pirgad.", exRu: "Бабушка печёт пирог." },
+  { vepps: "blin", ru: "блин", theme: "Еда", ex: "Blinad oma magedad.", exRu: "Блины сладкие." },
+  { vepps: "sok", ru: "сок", theme: "Еда", ex: "Laps' jodab sokad.", exRu: "Ребёнок пьёт сок." },
+
+  // Числа
+  { vepps: "üks'", ru: "один", theme: "Числа", ex: "Minul om üks' kirj.", exRu: "У меня одна книга." },
+  { vepps: "kaks'", ru: "два", theme: "Числа", ex: "Kaks' last magadaba.", exRu: "Двое детей спят." },
+  { vepps: "koume", ru: "три", theme: "Числа", ex: "Koume päiväd.", exRu: "Три дня." },
+  { vepps: "nel'l'", ru: "четыре", theme: "Числа", ex: "Stolal om nel'l' luzikad.", exRu: "На столе четыре ложки." },
+  { vepps: "viž", ru: "пять", theme: "Числа", ex: "Viž minutad.", exRu: "Пять минут." },
+  { vepps: "kuz'", ru: "шесть", theme: "Числа", ex: "Kuz' last tuldaba.", exRu: "Шестеро детей придут." },
+  { vepps: "seičeme", ru: "семь", theme: "Числа", ex: "Nedališ om seičeme päiväd.", exRu: "В неделе семь дней." },
+  { vepps: "kahesa", ru: "восемь", theme: "Числа", ex: "Kahesa tundad.", exRu: "Восемь часов." },
+  { vepps: "ühesa", ru: "девять", theme: "Числа", ex: "Ühesa last.", exRu: "Девять детей." },
+  { vepps: "kümne", ru: "десять", theme: "Числа", ex: "Kümne minutad.", exRu: "Десять минут." },
+  { vepps: "sada", ru: "сто", theme: "Числа", ex: "Sada rublad.", exRu: "Сто рублей." },
+  { vepps: "tuha", ru: "тысяча", theme: "Числа", ex: "Tuha ristitud.", exRu: "Тысяча человек." },
+  { vepps: "noll'", ru: "ноль", theme: "Числа", ex: "Noll' om üks' lugu.", exRu: "Ноль — это число." },
+  { vepps: "kaks'kümne", ru: "двадцать", theme: "Числа", ex: "Kaks'kümne last.", exRu: "Двадцать детей." },
+  { vepps: "koumekümne", ru: "тридцать", theme: "Числа", ex: "Koumekümne päiväd.", exRu: "Тридцать дней." },
+  { vepps: "pol'", ru: "половина", theme: "Числа", ex: "Anna minule pol' leibäd.", exRu: "Дай мне половину хлеба." },
+
+  // Цвета
+  { vepps: "vauged", ru: "белый", theme: "Цвета", ex: "Lumi om vauged.", exRu: "Снег белый." },
+  { vepps: "must", ru: "чёрный", theme: "Цвета", ex: "Kaži om must.", exRu: "Кошка чёрная." },
+  { vepps: "rusked", ru: "красный", theme: "Цвета", ex: "Oun om rusked.", exRu: "Яблоко красное." },
+  { vepps: "sinine", ru: "синий", theme: "Цвета", ex: "Taivaz om sinine.", exRu: "Небо синее." },
+  { vepps: "vihand", ru: "зелёный", theme: "Цвета", ex: "Hein om vihand.", exRu: "Трава зелёная." },
+  { vepps: "pakuine", ru: "жёлтый", theme: "Цвета", ex: "Päiväine om pakuine.", exRu: "Солнце жёлтое." },
+  { vepps: "hahk", ru: "серый", theme: "Цвета", ex: "Händikaz om hahk.", exRu: "Волк серый." },
+  { vepps: "ruske", ru: "коричневый", theme: "Цвета", ex: "Pu om ruske.", exRu: "Дерево коричневое." },
+  { vepps: "oranž", ru: "оранжевый", theme: "Цвета", ex: "Oranž kukkaz.", exRu: "Оранжевый цветок." },
+  { vepps: "lilov", ru: "фиолетовый", theme: "Цвета", ex: "Lilov kukkaz kazvab sades.", exRu: "Фиолетовый цветок растёт в саду." },
+  { vepps: "rozov", ru: "розовый", theme: "Цвета", ex: "Rozov paita.", exRu: "Розовая рубашка." },
+  { vepps: "vaugedvihand", ru: "светло-зелёный", theme: "Цвета", ex: "Lehtez om vaugedvihand.", exRu: "Лист светло-зелёный." },
+
+  // Тело
+  { vepps: "hibj", ru: "тело", theme: "Тело", ex: "Hibj om terveh.", exRu: "Тело здоровое." },
+  { vepps: "pä", ru: "голова", theme: "Тело", ex: "Pä om kibu.", exRu: "Голова болит." },
+  { vepps: "sil'm", ru: "глаз", theme: "Тело", ex: "Sil'mad oma sinized.", exRu: "Глаза синие." },
+  { vepps: "korv", ru: "ухо", theme: "Тело", ex: "Korv kuulub hüvin.", exRu: "Ухо слышит хорошо." },
+  { vepps: "nena", ru: "нос", theme: "Тело", ex: "Nena om pen'.", exRu: "Нос маленький." },
+  { vepps: "su", ru: "рот", theme: "Тело", ex: "Ava su.", exRu: "Открой рот." },
+  { vepps: "hambaz", ru: "зуб", theme: "Тело", ex: "Hambaz om vauged.", exRu: "Зуб белый." },
+  { vepps: "kiel'", ru: "язык", theme: "Тело", ex: "Kiel' om rusked.", exRu: "Язык красный." },
+  { vepps: "käzi", ru: "рука", theme: "Тело", ex: "Pese käded.", exRu: "Мой руки." },
+  { vepps: "koumz'", ru: "ноготь", theme: "Тело", ex: "Koumz' om pit'k.", exRu: "Ноготь длинный." },
+  { vepps: "jaug", ru: "нога", theme: "Тело", ex: "Jaug om vilu.", exRu: "Нога замёрзла." },
+  { vepps: "süda", ru: "сердце", theme: "Тело", ex: "Süda löb teravas.", exRu: "Сердце бьётся быстро." },
+  { vepps: "veri", ru: "кровь", theme: "Тело", ex: "Veri om rusked.", exRu: "Кровь красная." },
+  { vepps: "hibus", ru: "волосы", theme: "Тело", ex: "Hibusad oma pit'käd.", exRu: "Волосы длинные." },
+  { vepps: "sel'g", ru: "спина", theme: "Тело", ex: "Sel'g om kibu.", exRu: "Спина болит." },
+  { vepps: "kagl", ru: "шея", theme: "Тело", ex: "Kagl om lühüd.", exRu: "Шея короткая." },
+
+  // Время
+  { vepps: "aig", ru: "время", theme: "Время", ex: "Minul ei ole aigad.", exRu: "У меня нет времени." },
+  { vepps: "voi", ru: "год", theme: "Время", ex: "Nece voi om hüvä.", exRu: "Этот год хороший." },
+  { vepps: "ku", ru: "месяц", theme: "Время", ex: "Kus om koumekümne päiväd.", exRu: "В месяце тридцать дней." },
+  { vepps: "nedal'", ru: "неделя", theme: "Время", ex: "Nedališ om seičeme päiväd.", exRu: "В неделе семь дней." },
+  { vepps: "päiv", ru: "день", theme: "Время", ex: "Päiv om pit'k.", exRu: "День длинный." },
+  { vepps: "ö", ru: "ночь", theme: "Время", ex: "Ö om pimed.", exRu: "Ночь тёмная." },
+  { vepps: "homendez", ru: "утро", theme: "Время", ex: "Homendesel jom te.", exRu: "Утром пьём чай." },
+  { vepps: "eht", ru: "вечер", theme: "Время", ex: "Ehtal lähtem kodihe.", exRu: "Вечером идём домой." },
+  { vepps: "tundi", ru: "час", theme: "Время", ex: "Üks' tundi om pit'k.", exRu: "Один час — это долго." },
+  { vepps: "minut", ru: "минута", theme: "Время", ex: "Viž minutad.", exRu: "Пять минут." },
+  { vepps: "keväz'", ru: "весна", theme: "Время", ex: "Kevädel lumi sulab.", exRu: "Весной снег тает." },
+  { vepps: "keza", ru: "лето", theme: "Время", ex: "Kezal om läm'.", exRu: "Летом тепло." },
+  { vepps: "sügüz'", ru: "осень", theme: "Время", ex: "Sügüzel vihm tuleb.", exRu: "Осенью идёт дождь." },
+  { vepps: "tal'v", ru: "зима", theme: "Время", ex: "Tal'vel om vilu.", exRu: "Зимой холодно." },
+  { vepps: "tämbäi", ru: "сегодня", theme: "Время", ex: "Tämbäi om hüvä päiv.", exRu: "Сегодня хороший день." },
+  { vepps: "homen", ru: "завтра", theme: "Время", ex: "Homen lähtem lidnha.", exRu: "Завтра едем в город." },
+  { vepps: "ehtii", ru: "вчера", theme: "Время", ex: "Ehtii oli vihm.", exRu: "Вчера был дождь." },
+
+  // Глаголы
+  { vepps: "olda", ru: "быть", theme: "Глаголы", ex: "Hän tahtob olda kodiš.", exRu: "Он хочет быть дома." },
+  { vepps: "mända", ru: "идти", theme: "Глаголы", ex: "Mänem mecha.", exRu: "Идём в лес." },
+  { vepps: "tulda", ru: "приходить", theme: "Глаголы", ex: "Tule kodihe!", exRu: "Приходи домой!" },
+  { vepps: "ajada", ru: "ехать", theme: "Глаголы", ex: "Ajam lidnha mašinal.", exRu: "Едем в город на машине." },
+  { vepps: "söda", ru: "есть", theme: "Глаголы", ex: "Tahtom söda.", exRu: "Хотим есть." },
+  { vepps: "joda", ru: "пить", theme: "Глаголы", ex: "Jom vezid.", exRu: "Пьём воду." },
+  { vepps: "pagišta", ru: "говорить", theme: "Глаголы", ex: "Hän pagižeb vepsäks.", exRu: "Он говорит по-вепсски." },
+  { vepps: "lugeda", ru: "читать", theme: "Глаголы", ex: "Lugen kirjad.", exRu: "Читаю книгу." },
+  { vepps: "kirjutada", ru: "писать", theme: "Глаголы", ex: "Kirjutan kirjutust.", exRu: "Пишу письмо." },
+  { vepps: "kacta", ru: "смотреть", theme: "Глаголы", ex: "Kac iknaha!", exRu: "Посмотри в окно!" },
+  { vepps: "kulda", ru: "слушать", theme: "Глаголы", ex: "Kulda pajod.", exRu: "Слушаем песню." },
+  { vepps: "teda", ru: "знать", theme: "Глаголы", ex: "Minä teda necidä sanad.", exRu: "Я знаю это слово." },
+  { vepps: "opeta", ru: "учить", theme: "Глаголы", ex: "Lapsed opetas vepsän kel't.", exRu: "Дети учат вепсский язык." },
+  { vepps: "radta", ru: "работать", theme: "Глаголы", ex: "Tata radab školas.", exRu: "Папа работает в школе." },
+  { vepps: "magata", ru: "спать", theme: "Глаголы", ex: "Laps' magadab.", exRu: "Ребёнок спит." },
+  { vepps: "eläda", ru: "жить", theme: "Глаголы", ex: "Mö eläm küläs.", exRu: "Мы живём в деревне." },
+  { vepps: "armastada", ru: "любить", theme: "Глаголы", ex: "Minä armastan sindai.", exRu: "Я люблю тебя." },
+  { vepps: "osta", ru: "покупать", theme: "Глаголы", ex: "Ostan leibäd.", exRu: "Покупаю хлеб." },
+  { vepps: "müda", ru: "продавать", theme: "Глаголы", ex: "Hän möb marjoid.", exRu: "Он продаёт ягоды." },
+  { vepps: "andta", ru: "давать", theme: "Глаголы", ex: "Anna minule kirj!", exRu: "Дай мне книгу!" },
+  { vepps: "otta", ru: "брать", theme: "Глаголы", ex: "Ota sumk.", exRu: "Возьми сумку." },
+  { vepps: "tehta", ru: "делать", theme: "Глаголы", ex: "Midä sinä teged?", exRu: "Что ты делаешь?" },
+  { vepps: "pesta", ru: "мыть", theme: "Глаголы", ex: "Pese käded!", exRu: "Мой руки!" },
+
+  // Прилагательные
+  { vepps: "hüvä", ru: "хороший", theme: "Прилагательные", ex: "Nece om hüvä päiv.", exRu: "Это хороший день." },
+  { vepps: "paha", ru: "плохой", theme: "Прилагательные", ex: "Paha sää.", exRu: "Плохая погода." },
+  { vepps: "sur'", ru: "большой", theme: "Прилагательные", ex: "Sur' kodi.", exRu: "Большой дом." },
+  { vepps: "pen'", ru: "маленький", theme: "Прилагательные", ex: "Pen' laps'.", exRu: "Маленький ребёнок." },
+  { vepps: "pit'k", ru: "длинный", theme: "Прилагательные", ex: "Pit'k tie.", exRu: "Длинная дорога." },
+  { vepps: "lühüd", ru: "короткий", theme: "Прилагательные", ex: "Lühüd päiv tal'vel.", exRu: "Короткий день зимой." },
+  { vepps: "uz'", ru: "новый", theme: "Прилагательные", ex: "Uz' kirj.", exRu: "Новая книга." },
+  { vepps: "vanh", ru: "старый", theme: "Прилагательные", ex: "Vanh pert'.", exRu: "Старая изба." },
+  { vepps: "läm'", ru: "тёплый", theme: "Прилагательные", ex: "Läm' päiv.", exRu: "Тёплый день." },
+  { vepps: "vilu", ru: "холодный", theme: "Прилагательные", ex: "Vilu vezi.", exRu: "Холодная вода." },
+  { vepps: "čoma", ru: "красивый", theme: "Прилагательные", ex: "Čoma kukkaz.", exRu: "Красивый цветок." },
+  { vepps: "terveh", ru: "здоровый", theme: "Прилагательные", ex: "Terveh mez'.", exRu: "Здоровый мужчина." },
+  { vepps: "korged", ru: "высокий", theme: "Прилагательные", ex: "Korged mägi.", exRu: "Высокая гора." },
+  { vepps: "madal", ru: "низкий", theme: "Прилагательные", ex: "Madal pert'.", exRu: "Низкая изба." },
+  { vepps: "terav", ru: "острый", theme: "Прилагательные", ex: "Terav veič.", exRu: "Острый нож." },
+  { vepps: "pehmed", ru: "мягкий", theme: "Прилагательные", ex: "Pehmed sänkü.", exRu: "Мягкая кровать." },
+
+  // Повседневные предметы
+  { vepps: "kirj", ru: "книга", theme: "Предметы", ex: "Lugen kirjad.", exRu: "Читаю книгу." },
+  { vepps: "kirjutuz", ru: "письмо", theme: "Предметы", ex: "Kirjutan kirjutust.", exRu: "Пишу письмо." },
+  { vepps: "sanom", ru: "слово", theme: "Предметы", ex: "Nece sanom om uz' minule.", exRu: "Это слово новое для меня." },
+  { vepps: "kel'", ru: "язык", theme: "Предметы", ex: "Vepsän kel' om čoma.", exRu: "Вепсский язык красивый." },
+  { vepps: "raha", ru: "деньги", theme: "Предметы", ex: "Minul ei ole rahad.", exRu: "У меня нет денег." },
+  { vepps: "sumk", ru: "сумка", theme: "Предметы", ex: "Sumk om stolal.", exRu: "Сумка на столе." },
+  { vepps: "kengäd", ru: "обувь", theme: "Предметы", ex: "Kengäd oma uz'ed.", exRu: "Обувь новая." },
+  { vepps: "soba", ru: "одежда", theme: "Предметы", ex: "Soba om puhthad.", exRu: "Одежда чистая." },
+  { vepps: "paita", ru: "рубашка", theme: "Предметы", ex: "Paita om vauged.", exRu: "Рубашка белая." },
+  { vepps: "šapk", ru: "шапка", theme: "Предметы", ex: "Panda šapk päha!", exRu: "Надень шапку!" },
+  { vepps: "kello", ru: "часы", theme: "Предметы", ex: "Kello ozutab viž tundad.", exRu: "Часы показывают пять часов." },
+  { vepps: "veič", ru: "нож", theme: "Предметы", ex: "Veič om terav.", exRu: "Нож острый." },
+  { vepps: "luzik", ru: "ложка", theme: "Предметы", ex: "Anna minule luzik!", exRu: "Дай мне ложку!" },
+  { vepps: "kattil", ru: "кастрюля", theme: "Предметы", ex: "Kattil om kükses.", exRu: "Кастрюля на кухне." },
+  { vepps: "stökan", ru: "стакан", theme: "Предметы", ex: "Stökanas om vezid.", exRu: "В стакане вода." },
+  { vepps: "telefon", ru: "телефон", theme: "Предметы", ex: "Telefon om sumkas.", exRu: "Телефон в сумке." },
+  { vepps: "mašin", ru: "машина", theme: "Предметы", ex: "Mašin om kodin edes.", exRu: "Машина перед домом." },
+  { vepps: "laiv", ru: "лодка", theme: "Предметы", ex: "Laiv om randas.", exRu: "Лодка у берега." },
+  { vepps: "sild", ru: "мост", theme: "Предметы", ex: "Mänem sildadme.", exRu: "Идём по мосту." },
+  { vepps: "tie", ru: "дорога", theme: "Предметы", ex: "Tie om pit'k.", exRu: "Дорога длинная." },
+  { vepps: "lidn", ru: "город", theme: "Предметы", ex: "Lidn om sur'.", exRu: "Город большой." },
+  { vepps: "külä", ru: "деревня", theme: "Предметы", ex: "Mö eläm küläs.", exRu: "Мы живём в деревне." },
+  { vepps: "škol", ru: "школа", theme: "Предметы", ex: "Lapsed mändaba školha.", exRu: "Дети идут в школу." },
+  { vepps: "laud", ru: "доска", theme: "Предметы", ex: "Laud om seinäs.", exRu: "Доска на стене." },
+  { vepps: "bumag", ru: "бумага", theme: "Предметы", ex: "Bumag om stolal.", exRu: "Бумага на столе." },
+  { vepps: "kart", ru: "карта", theme: "Предметы", ex: "Kart om seinäs.", exRu: "Карта на стене." },
+  { vepps: "flag", ru: "флаг", theme: "Предметы", ex: "Flag om rusked da sinine.", exRu: "Флаг красный и синий." },
+  { vepps: "pajo", ru: "песня", theme: "Предметы", ex: "Pajatam pajod.", exRu: "Поём песню." },
+  { vepps: "muzik", ru: "музыка", theme: "Предметы", ex: "Kuldam muzikad.", exRu: "Слушаем музыку." },
+  { vepps: "sarn", ru: "сказка", theme: "Предметы", ex: "Mamoi sanub sarnad.", exRu: "Бабушка рассказывает сказку." }
+];
+
+/* ============================================================
+   ХРАНИЛИЩЕ
+   ============================================================ */
+const STORAGE_KEY = "vepsan-sanad-v1";
+
+const defaultState = () => ({
+  words: {},          // ключ: vepps|ru -> { ok, bad, last }
+  stats: { cards: { ok: 0, bad: 0 }, choice: { ok: 0, bad: 0 }, typing: { ok: 0, bad: 0 } },
+  sessions: 0,
+  streak: 0,
+  lastDay: null,
+  settings: { theme: "all", count: "20", autoSpeak: false }
+});
+
+let state = loadState();
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return defaultState();
+    const parsed = JSON.parse(raw);
+    const base = defaultState();
+    return {
+      ...base,
+      ...parsed,
+      stats: { ...base.stats, ...(parsed.stats || {}) },
+      settings: { ...base.settings, ...(parsed.settings || {}) },
+      words: parsed.words || {}
+    };
+  } catch (e) {
+    return defaultState();
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (e) {
+    /* хранилище недоступно — работаем без сохранения */
+  }
+}
+
+/* ============================================================
+   ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
+   ============================================================ */
+const $ = (id) => document.getElementById(id);
+const wordKey = (w) => w.vepps + "|" + w.ru;
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function normalize(str) {
+  return String(str)
+    .toLowerCase()
+    .replace(/ё/g, "е")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function todayKey() {
+  const d = new Date();
+  return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+}
+
+function updateStreak() {
+  const today = todayKey();
+  if (state.lastDay === today) return;
+  const y = new Date();
+  y.setDate(y.getDate() - 1);
+  const yesterday = y.getFullYear() + "-" + (y.getMonth() + 1) + "-" + y.getDate();
+  state.streak = state.lastDay === yesterday ? (state.streak || 0) + 1 : 1;
+  state.lastDay = today;
+}
+
+function recordAnswer(word, mode, correct) {
+  const key = wordKey(word);
+  const rec = state.words[key] || { ok: 0, bad: 0, last: null };
+  if (correct) rec.ok++; else rec.bad++;
+  rec.last = correct ? "ok" : "bad";
+  state.words[key] = rec;
+
+  const bucket = state.stats[mode] || (state.stats[mode] = { ok: 0, bad: 0 });
+  if (correct) bucket.ok++; else bucket.bad++;
+  saveState();
+}
+
+// Вес слова для выбора в сессию: ошибки повышают шанс попасть в повторение
+function weightOf(word) {
+  const rec = state.words[wordKey(word)];
+  if (!rec) return 1;
+  const w = 1 + rec.bad * 2 - rec.ok * 0.5;
+  return Math.max(0.3, w);
+}
+
+function pickWords(pool, count) {
+  const weighted = pool.map((w) => ({ w, r: Math.random() * weightOf(w) }));
+  weighted.sort((a, b) => b.r - a.r);
+  const chosen = weighted.slice(0, count).map((x) => x.w);
+  return shuffle(chosen);
+}
+
+function themes() {
+  return Array.from(new Set(WORDS.map((w) => w.theme)));
+}
+
+/* ============================================================
+   ОЗВУЧКА (Web Speech API)
+   Вепсского голоса в браузерах обычно нет, поэтому слово
+   читается доступным голосом с настройкой под вепсскую
+   орфографию: латиница, диакритика заменяется на близкие
+   по звучанию сочетания, ударение ставится на первый слог.
+   ============================================================ */
+const speech = {
+  supported: typeof window !== "undefined" && "speechSynthesis" in window,
+  voice: null,
+  rate: 0.85
+};
+
+// Подбираем голос: сначала финский/эстонский (близкая фонетика), затем любой доступный
+function pickVoice() {
+  if (!speech.supported) return;
+  const voices = window.speechSynthesis.getVoices() || [];
+  if (!voices.length) return;
+  const preferred = ["fi", "et", "hu", "sv", "en"];
+  for (const lang of preferred) {
+    const v = voices.find((x) => (x.lang || "").toLowerCase().startsWith(lang));
+    if (v) { speech.voice = v; return; }
+  }
+  speech.voice = voices[0];
+}
+
+if (speech.supported) {
+  pickVoice();
+  window.speechSynthesis.onvoiceschanged = pickVoice;
+}
+
+// Приводим вепсское слово к виду, который синтезатор прочитает ближе к оригиналу
+function toSpeakable(word) {
+  return String(word)
+    .replace(/[’']/g, "")          // мягкий знак в записи (l', s') не читается
+    .replace(/š/g, "sh")
+    .replace(/ž/g, "zh")
+    .replace(/č/g, "ch")
+    .replace(/ä/g, "a")
+    .replace(/ö/g, "o")
+    .replace(/ü/g, "u")
+    .replace(/[^a-zA-Z ]/g, "")
+    .trim();
+}
+
+function speak(text, btn) {
+  if (!speech.supported) return;
+  const synth = window.speechSynthesis;
+  synth.cancel();
+
+  const utter = new SpeechSynthesisUtterance(toSpeakable(text));
+  if (speech.voice) {
+    utter.voice = speech.voice;
+    utter.lang = speech.voice.lang;
+  }
+  utter.rate = speech.rate;
+  utter.pitch = 1;
+
+  if (btn) {
+    btn.classList.add("speaking");
+    utter.onend = () => btn.classList.remove("speaking");
+    utter.onerror = () => btn.classList.remove("speaking");
+  }
+  synth.speak(utter);
+}
+
+function speakCurrentWord(btn) {
+  const word = session.queue[session.index];
+  if (word) speak(word.vepps, btn);
+}
+
+/* Пример употребления: показываем фразу и её перевод.
+   Если у слова нет примера, блок скрывается. */
+function showExample(prefix, word) {
+  const box = $(prefix + "Example");
+  if (!box) return;
+  if (!word || !word.ex) {
+    box.classList.add("hidden");
+    return;
+  }
+  $(prefix + "ExampleVep").textContent = word.ex;
+  $(prefix + "ExampleRu").textContent = word.exRu || "";
+  box.classList.remove("hidden");
+}
+
+function speakExample(prefix, btn) {
+  const word = session.queue[session.index];
+  if (word && word.ex) speak(word.ex, btn);
+}
+
+function updateVoiceNote() {
+  const note = $("voiceNote");
+  if (!speech.supported) {
+    note.textContent = "Озвучка недоступна: этот браузер не поддерживает синтез речи.";
+    return;
+  }
+  note.textContent = "Озвучка работает через синтез речи браузера. Вепсского голоса в системе обычно нет, поэтому слово читается близким по фонетике голосом — как подсказка к произношению, а не эталон.";
+}
+
+function poolFor(theme) {
+  return theme === "all" ? WORDS : WORDS.filter((w) => w.theme === theme);
+}
+
+/* ============================================================
+   НАВИГАЦИЯ ПО ЭКРАНАМ
+   ============================================================ */
+const views = ["home", "session", "result", "stats"];
+
+function showView(name) {
+  views.forEach((v) => $("view-" + v).classList.toggle("hidden", v !== name));
+  document.querySelectorAll("#tabs button").forEach((b) => {
+    b.classList.toggle("active", b.dataset.view === name || (name === "session" && b.dataset.view === "home") || (name === "result" && b.dataset.view === "home"));
+  });
+  if (name === "stats") renderStats();
+  if (name === "home") renderPoolInfo();
+}
+
+document.querySelectorAll("#tabs button").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    if (session.active) {
+      if (!confirm("Сессия не завершена. Выйти и потерять её результат?")) return;
+      session.active = false;
+    }
+    showView(btn.dataset.view);
+  });
+});
+
+/* ============================================================
+   НАСТРОЙКИ СЕССИИ
+   ============================================================ */
+function initSettings() {
+  const themeSelect = $("themeSelect");
+  themeSelect.innerHTML = "";
+  const allOpt = document.createElement("option");
+  allOpt.value = "all";
+  allOpt.textContent = "Все темы (" + WORDS.length + ")";
+  themeSelect.appendChild(allOpt);
+  themes().forEach((t) => {
+    const opt = document.createElement("option");
+    opt.value = t;
+    opt.textContent = t + " (" + WORDS.filter((w) => w.theme === t).length + ")";
+    themeSelect.appendChild(opt);
+  });
+
+  themeSelect.value = state.settings.theme || "all";
+  $("countSelect").value = state.settings.count || "20";
+
+  themeSelect.addEventListener("change", () => {
+    state.settings.theme = themeSelect.value;
+    saveState();
+    renderPoolInfo();
+  });
+  $("countSelect").addEventListener("change", () => {
+    state.settings.count = $("countSelect").value;
+    saveState();
+    renderPoolInfo();
+  });
+
+  const autoSpeak = $("autoSpeak");
+  autoSpeak.checked = !!state.settings.autoSpeak;
+  autoSpeak.disabled = !speech.supported;
+  autoSpeak.addEventListener("change", () => {
+    state.settings.autoSpeak = autoSpeak.checked;
+    saveState();
+    // Первое включение — короткий пример, чтобы сразу услышать голос
+    if (autoSpeak.checked) speak(WORDS[0].vepps);
+  });
+  updateVoiceNote();
+}
+
+function renderPoolInfo() {
+  const pool = poolFor(state.settings.theme || "all");
+  const count = state.settings.count === "all" ? pool.length : Math.min(parseInt(state.settings.count, 10), pool.length);
+  $("poolInfo").textContent = "В выбранной теме " + pool.length + " слов. В сессии будет " + count + ".";
+}
+
+document.querySelectorAll(".mode").forEach((btn) => {
+  btn.addEventListener("click", () => startSession(btn.dataset.mode));
+});
+
+/* ============================================================
+   СЕССИЯ
+   ============================================================ */
+const session = {
+  active: false,
+  mode: null,
+  queue: [],
+  index: 0,
+  correct: 0,
+  answered: 0,
+  mistakes: [],
+  flipped: false,
+  locked: false
+};
+
+const MODE_NAMES = { cards: "Карточки", choice: "Варианты", typing: "Ввод перевода" };
+
+function startSession(mode, customWords) {
+  let words;
+  if (customWords && customWords.length) {
+    words = shuffle(customWords);
+  } else {
+    const pool = poolFor(state.settings.theme || "all");
+    const count = state.settings.count === "all" ? pool.length : Math.min(parseInt(state.settings.count, 10), pool.length);
+    words = pickWords(pool, count);
+  }
+  if (!words.length) return;
+
+  session.active = true;
+  session.mode = mode;
+  session.queue = words;
+  session.index = 0;
+  session.correct = 0;
+  session.answered = 0;
+  session.mistakes = [];
+
+  $("sessionMode").textContent = MODE_NAMES[mode];
+  showView("session");
+  renderQuestion();
+}
+
+function renderQuestion() {
+  if (session.index >= session.queue.length) {
+    finishSession();
+    return;
+  }
+  const word = session.queue[session.index];
+  session.flipped = false;
+  session.locked = false;
+
+  $("sessionCounter").textContent = (session.index + 1) + " / " + session.queue.length;
+  $("sessionBar").style.width = (session.index / session.queue.length) * 100 + "%";
+
+  $("cardsBlock").classList.add("hidden");
+  $("choiceBlock").classList.add("hidden");
+  $("typingBlock").classList.add("hidden");
+
+  if (session.mode === "cards") renderCards(word);
+  else if (session.mode === "choice") renderChoice(word);
+  else renderTyping(word);
+}
+
+/* --- Карточки --- */
+function renderCards(word) {
+  $("cardsBlock").classList.remove("hidden");
+  $("flashcard").classList.remove("flipped");
+  $("cardTheme").textContent = word.theme;
+  $("cardWord").textContent = word.vepps;
+  $("cardTranslation").textContent = word.ru;
+  showExample("card", word);
+  $("btnKnow").disabled = true;
+  $("btnDontKnow").disabled = true;
+  if (state.settings.autoSpeak) speak(word.vepps, $("btnSpeakCard"));
+}
+
+function flipCard() {
+  if (session.mode !== "cards" || session.flipped) return;
+  session.flipped = true;
+  $("flashcard").classList.add("flipped");
+  $("btnKnow").disabled = false;
+  $("btnDontKnow").disabled = false;
+}
+
+$("flashcard").addEventListener("click", flipCard);
+$("btnSpeakCard").addEventListener("click", (e) => {
+  e.stopPropagation(); // не переворачивать карточку при нажатии на озвучку
+  speakCurrentWord($("btnSpeakCard"));
+});
+$("btnSpeakChoice").addEventListener("click", () => speakCurrentWord($("btnSpeakChoice")));
+$("btnSpeakTyping").addEventListener("click", () => speakCurrentWord($("btnSpeakTyping")));
+$("btnSpeakExampleCard").addEventListener("click", (e) => {
+  e.stopPropagation(); // не переворачивать карточку
+  speakExample("card", $("btnSpeakExampleCard"));
+});
+$("btnSpeakExampleChoice").addEventListener("click", () => speakExample("choice", $("btnSpeakExampleChoice")));
+$("btnSpeakExampleTyping").addEventListener("click", () => speakExample("typing", $("btnSpeakExampleTyping")));
+$("flashcard").addEventListener("keydown", (e) => {
+  if (e.key === " " || e.key === "Enter") { e.preventDefault(); flipCard(); }
+});
+
+function answerCard(correct) {
+  if (!session.flipped) return;
+  const word = session.queue[session.index];
+  recordAnswer(word, "cards", correct);
+  session.answered++;
+  if (correct) session.correct++;
+  else session.mistakes.push(word);
+  session.index++;
+  renderQuestion();
+}
+
+$("btnKnow").addEventListener("click", () => answerCard(true));
+$("btnDontKnow").addEventListener("click", () => answerCard(false));
+
+/* --- Тест с вариантами --- */
+function renderChoice(word) {
+  $("choiceBlock").classList.remove("hidden");
+  $("choiceWord").textContent = word.vepps;
+  $("choiceFeedback").textContent = "";
+  $("choiceFeedback").className = "feedback";
+  $("btnChoiceNext").classList.add("hidden");
+  showExample("choice", null); // пример покажем после ответа
+  if (state.settings.autoSpeak) speak(word.vepps, $("btnSpeakChoice"));
+
+  // Три неверных варианта из других слов, без повторов
+  const used = new Set([word.ru]);
+  const distractors = [];
+  const others = shuffle(WORDS.filter((w) => w.ru !== word.ru));
+  for (const o of others) {
+    if (used.has(o.ru)) continue;
+    used.add(o.ru);
+    distractors.push(o.ru);
+    if (distractors.length === 3) break;
+  }
+  const options = shuffle([word.ru, ...distractors]);
+
+  const box = $("choiceOptions");
+  box.innerHTML = "";
+  options.forEach((opt) => {
+    const b = document.createElement("button");
+    b.className = "option";
+    b.textContent = opt;
+    b.addEventListener("click", () => answerChoice(b, opt, word));
+    box.appendChild(b);
+  });
+}
+
+function answerChoice(btn, chosen, word) {
+  if (session.locked) return;
+  session.locked = true;
+  const correct = chosen === word.ru;
+
+  document.querySelectorAll("#choiceOptions .option").forEach((b) => {
+    b.disabled = true;
+    if (b.textContent === word.ru) b.classList.add("correct");
+  });
+  if (!correct) btn.classList.add("wrong");
+
+  const fb = $("choiceFeedback");
+  fb.textContent = correct ? "Верно!" : "Правильный ответ: " + word.ru;
+  fb.className = "feedback " + (correct ? "ok" : "bad");
+  showExample("choice", word);
+
+  recordAnswer(word, "choice", correct);
+  session.answered++;
+  if (correct) session.correct++;
+  else session.mistakes.push(word);
+
+  $("btnChoiceNext").classList.remove("hidden");
+  $("btnChoiceNext").focus();
+}
+
+$("btnChoiceNext").addEventListener("click", () => {
+  session.index++;
+  renderQuestion();
+});
+
+/* --- Ввод перевода --- */
+function renderTyping(word) {
+  $("typingBlock").classList.remove("hidden");
+  $("typingWord").textContent = word.vepps;
+  const input = $("typingInput");
+  input.value = "";
+  input.disabled = false;
+  input.focus();
+  $("typingFeedback").textContent = "";
+  $("typingFeedback").className = "feedback";
+  showExample("typing", null); // пример покажем после ответа
+  $("btnTypingCheck").classList.remove("hidden");
+  $("btnTypingSkip").classList.remove("hidden");
+  $("btnTypingNext").classList.add("hidden");
+  if (state.settings.autoSpeak) speak(word.vepps, $("btnSpeakTyping"));
+}
+
+function checkTyping() {
+  if (session.locked) return;
+  const word = session.queue[session.index];
+  const input = $("typingInput");
+  const value = normalize(input.value);
+  if (!value) return;
+
+  session.locked = true;
+  input.disabled = true;
+
+  const variants = word.ru.split("/").map(normalize);
+  const correct = variants.includes(value);
+
+  const fb = $("typingFeedback");
+  fb.textContent = correct ? "Верно!" : "Правильный ответ: " + word.ru;
+  fb.className = "feedback " + (correct ? "ok" : "bad");
+  showExample("typing", word);
+
+  recordAnswer(word, "typing", correct);
+  session.answered++;
+  if (correct) session.correct++;
+  else session.mistakes.push(word);
+
+  $("btnTypingCheck").classList.add("hidden");
+  $("btnTypingSkip").classList.add("hidden");
+  $("btnTypingNext").classList.remove("hidden");
+  $("btnTypingNext").focus();
+}
+
+function skipTyping() {
+  if (session.locked) return;
+  const word = session.queue[session.index];
+  session.locked = true;
+  $("typingInput").disabled = true;
+
+  const fb = $("typingFeedback");
+  fb.textContent = "Правильный ответ: " + word.ru;
+  fb.className = "feedback bad";
+  showExample("typing", word);
+
+  recordAnswer(word, "typing", false);
+  session.answered++;
+  session.mistakes.push(word);
+
+  $("btnTypingCheck").classList.add("hidden");
+  $("btnTypingSkip").classList.add("hidden");
+  $("btnTypingNext").classList.remove("hidden");
+  $("btnTypingNext").focus();
+}
+
+$("btnTypingCheck").addEventListener("click", checkTyping);
+$("btnTypingSkip").addEventListener("click", skipTyping);
+$("btnTypingNext").addEventListener("click", () => {
+  session.index++;
+  renderQuestion();
+});
+$("typingInput").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    if (session.locked) { session.index++; renderQuestion(); }
+    else checkTyping();
+  }
+});
+
+/* --- Горячие клавиши карточек --- */
+document.addEventListener("keydown", (e) => {
+  if (session.mode !== "cards" || !session.active) return;
+  if ($("view-session").classList.contains("hidden")) return;
+  if (e.key === "1") answerCard(true);
+  if (e.key === "2") answerCard(false);
+  if (e.key === "s" || e.key === "ы") speakCurrentWord($("btnSpeakCard"));
+});
+
+/* --- Завершение сессии --- */
+function finishSession() {
+  session.active = false;
+  $("sessionBar").style.width = "100%";
+
+  if (session.answered > 0) {
+    state.sessions = (state.sessions || 0) + 1;
+    updateStreak();
+    saveState();
+  }
+
+  const total = session.answered;
+  const pct = total ? Math.round((session.correct / total) * 100) : 0;
+  $("resultScore").textContent = session.correct + " из " + total;
+  $("resultDetail").textContent = "Точность " + pct + "% · режим: " + MODE_NAMES[session.mode];
+
+  const list = $("mistakeList");
+  list.innerHTML = "";
+  if (session.mistakes.length) {
+    $("mistakesCard").classList.remove("hidden");
+    session.mistakes.forEach((w) => {
+      const li = document.createElement("li");
+      const left = document.createElement("span");
+      left.className = "left";
+      const wordRow = document.createElement("span");
+      wordRow.className = "word-row";
+      const wordSpan = document.createElement("span");
+      wordSpan.textContent = w.vepps;
+      wordRow.appendChild(wordSpan);
+      if (speech.supported) {
+        const sb = document.createElement("button");
+        sb.type = "button";
+        sb.className = "speak-btn small";
+        sb.textContent = "🔊";
+        sb.title = "Прослушать слово";
+        sb.setAttribute("aria-label", "Прослушать слово " + w.vepps);
+        sb.addEventListener("click", () => speak(w.vepps, sb));
+        wordRow.appendChild(sb);
+      }
+      left.appendChild(wordRow);
+      if (w.ex) {
+        const ex = document.createElement("span");
+        ex.className = "ex";
+        const exVep = document.createElement("span");
+        exVep.className = "ex-vep";
+        exVep.textContent = w.ex;
+        const exRu = document.createElement("span");
+        exRu.textContent = " — " + (w.exRu || "");
+        ex.appendChild(exVep);
+        ex.appendChild(exRu);
+        left.appendChild(ex);
+      }
+      const right = document.createElement("span");
+      right.className = "ru right";
+      right.textContent = w.ru;
+      li.appendChild(left);
+      li.appendChild(right);
+      list.appendChild(li);
+    });
+    $("btnRepeatMistakes").classList.remove("hidden");
+  } else {
+    $("mistakesCard").classList.add("hidden");
+    $("btnRepeatMistakes").classList.add("hidden");
+  }
+
+  showView("result");
+}
+
+$("btnQuit").addEventListener("click", () => {
+  if (!confirm("Завершить сессию сейчас?")) return;
+  finishSession();
+});
+
+$("btnRepeatMistakes").addEventListener("click", () => {
+  const words = session.mistakes.slice();
+  if (!words.length) return;
+  startSession(session.mode, words);
+});
+
+$("btnNewSession").addEventListener("click", () => showView("home"));
+
+/* ============================================================
+   СТАТИСТИКА
+   ============================================================ */
+function renderStats() {
+  $("statTotal").textContent = WORDS.length;
+
+  let learned = 0;
+  WORDS.forEach((w) => {
+    const rec = state.words[wordKey(w)];
+    if (rec && rec.last === "ok" && rec.ok >= 2) learned++;
+  });
+  $("statLearned").textContent = learned;
+  $("statStreak").textContent = state.streak || 0;
+  $("statSessions").textContent = state.sessions || 0;
+
+  const acc = (m) => {
+    const s = state.stats[m] || { ok: 0, bad: 0 };
+    const t = s.ok + s.bad;
+    return t ? Math.round((s.ok / t) * 100) + "%" : "—";
+  };
+  $("accCards").textContent = acc("cards");
+  $("accChoice").textContent = acc("choice");
+  $("accTyping").textContent = acc("typing");
+}
+
+$("btnReset").addEventListener("click", () => {
+  if (!confirm("Удалить весь прогресс? Это действие нельзя отменить.")) return;
+  state = defaultState();
+  saveState();
+  if (speech.supported) window.speechSynthesis.cancel();
+  initSettings();
+  renderStats();
+  renderPoolInfo();
+});
+
+/* ============================================================
+   СТАРТ
+   ============================================================ */
+initSettings();
+renderPoolInfo();
+showView("home");
+</script>
+</body>
+</html>
