@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vepsän sanad — вепсские слова</title>
-<meta name="description" content="Приложение для изучения и повторения слов вепсского языка: карточки, тесты, озвучка и примеры употребления.">
+<meta name="description" content="Приложение для изучения и повторения слов вепсского языка: карточки, тесты и примеры употребления.">
 <meta name="theme-color" content="#2f6b57">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -166,23 +166,6 @@
   .mistake-list li:last-child { border-bottom: 0; }
   .mistake-list .ru { color: var(--muted); }
 
-  .speak-btn {
-    display: inline-flex; align-items: center; justify-content: center;
-    width: 44px; height: 44px; padding: 0;
-    border-radius: 50%; border: 1px solid var(--line);
-    background: #fbfcfb; color: var(--accent); cursor: pointer;
-    font-size: 20px; line-height: 1; flex: none;
-  }
-  .speak-btn:hover { background: var(--accent-soft); border-color: var(--accent); }
-  .speak-btn:active { transform: scale(.95); }
-  .speak-btn.small { width: 34px; height: 34px; font-size: 16px; }
-  .speak-btn.speaking { background: var(--accent); color: #fff; border-color: var(--accent); }
-  .word-line { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; }
-  .prompt-line { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 6px 0 18px; }
-  .prompt-line .prompt-word { margin: 0; }
-  .mistake-list .left { display: flex; align-items: center; gap: 8px; }
-  .voice-note { font-size: 13px; color: var(--muted); margin: 10px 0 0; }
-
   /* Примеры употребления */
   .example {
     margin-top: 14px; padding: 12px 14px;
@@ -194,14 +177,11 @@
   .example .ex-vep { font-size: 16px; font-weight: 600; }
   .example .ex-ru { font-size: 14px; color: var(--muted); margin-top: 2px; }
   .example .ex-label { font-size: 11px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); margin-bottom: 4px; }
-  .example-line { display: flex; align-items: flex-start; gap: 8px; }
-  .example-line > div { flex: 1; }
   .face .example { width: 100%; margin-top: 4px; }
   .face .example .ex-vep { font-size: 15px; }
   .face .example .ex-ru { font-size: 13px; }
   .mistake-list .ex { display: block; font-size: 13px; color: var(--muted); margin-top: 2px; }
-  .mistake-list .left { flex-direction: column; align-items: flex-start; gap: 2px; }
-  .mistake-list .word-row { display: flex; align-items: center; gap: 8px; }
+  .mistake-list .left { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
   .mistake-list .ex .ex-vep { color: var(--ink); }
   .mistake-list li { align-items: flex-start; }
   .mistake-list .right { text-align: right; flex: none; }
@@ -247,14 +227,7 @@
           </select>
         </label>
       </div>
-      <div class="row" style="margin-top:14px">
-        <label class="field" style="flex-direction:row;align-items:center;gap:8px;color:var(--ink)">
-          <input type="checkbox" id="autoSpeak" style="width:18px;height:18px;accent-color:var(--accent)">
-          Озвучивать слово автоматически
-        </label>
-      </div>
       <p class="muted" id="poolInfo" style="margin:12px 0 0"></p>
-      <p class="voice-note" id="voiceNote"></p>
     </div>
 
     <div class="card">
@@ -291,10 +264,7 @@
           <div class="flashcard-inner">
             <div class="face front">
               <div class="theme-tag" id="cardTheme"></div>
-              <div class="word-line">
-                <div class="word" id="cardWord"></div>
-                <button class="speak-btn" id="btnSpeakCard" type="button" title="Прослушать слово" aria-label="Прослушать слово">🔊</button>
-              </div>
+              <div class="word" id="cardWord"></div>
               <div class="hint">нажмите или пробел, чтобы увидеть перевод</div>
             </div>
             <div class="face back">
@@ -302,13 +272,8 @@
               <div class="word" id="cardTranslation"></div>
               <div class="example" id="cardExample">
                 <div class="ex-label">пример</div>
-                <div class="example-line">
-                  <div>
-                    <div class="ex-vep" id="cardExampleVep"></div>
-                    <div class="ex-ru" id="cardExampleRu"></div>
-                  </div>
-                  <button class="speak-btn small" id="btnSpeakExampleCard" type="button" title="Прослушать пример" aria-label="Прослушать пример">🔊</button>
-                </div>
+                <div class="ex-vep" id="cardExampleVep"></div>
+                <div class="ex-ru" id="cardExampleRu"></div>
               </div>
               <div class="hint">знаете это слово?</div>
             </div>
@@ -322,21 +287,13 @@
 
       <!-- Тест с вариантами -->
       <div id="choiceBlock" class="hidden">
-        <div class="prompt-line">
-          <div class="prompt-word" id="choiceWord"></div>
-          <button class="speak-btn" id="btnSpeakChoice" type="button" title="Прослушать слово" aria-label="Прослушать слово">🔊</button>
-        </div>
+        <div class="prompt-word" id="choiceWord"></div>
         <div class="options" id="choiceOptions"></div>
         <div class="feedback" id="choiceFeedback"></div>
         <div class="example hidden" id="choiceExample">
           <div class="ex-label">пример</div>
-          <div class="example-line">
-            <div>
-              <div class="ex-vep" id="choiceExampleVep"></div>
-              <div class="ex-ru" id="choiceExampleRu"></div>
-            </div>
-            <button class="speak-btn small" id="btnSpeakExampleChoice" type="button" title="Прослушать пример" aria-label="Прослушать пример">🔊</button>
-          </div>
+          <div class="ex-vep" id="choiceExampleVep"></div>
+          <div class="ex-ru" id="choiceExampleRu"></div>
         </div>
         <div class="btn-row">
           <button class="btn primary hidden" id="btnChoiceNext">Дальше</button>
@@ -345,21 +302,13 @@
 
       <!-- Ввод перевода -->
       <div id="typingBlock" class="hidden">
-        <div class="prompt-line">
-          <div class="prompt-word" id="typingWord"></div>
-          <button class="speak-btn" id="btnSpeakTyping" type="button" title="Прослушать слово" aria-label="Прослушать слово">🔊</button>
-        </div>
+        <div class="prompt-word" id="typingWord"></div>
         <input type="text" id="typingInput" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Введите перевод…">
         <div class="feedback" id="typingFeedback"></div>
         <div class="example hidden" id="typingExample">
           <div class="ex-label">пример</div>
-          <div class="example-line">
-            <div>
-              <div class="ex-vep" id="typingExampleVep"></div>
-              <div class="ex-ru" id="typingExampleRu"></div>
-            </div>
-            <button class="speak-btn small" id="btnSpeakExampleTyping" type="button" title="Прослушать пример" aria-label="Прослушать пример">🔊</button>
-          </div>
+          <div class="ex-vep" id="typingExampleVep"></div>
+          <div class="ex-ru" id="typingExampleRu"></div>
         </div>
         <div class="btn-row">
           <button class="btn primary" id="btnTypingCheck">Проверить</button>
@@ -712,7 +661,7 @@ const defaultState = () => ({
   sessions: 0,
   streak: 0,
   lastDay: null,
-  settings: { theme: "all", count: "20", autoSpeak: false }
+  settings: { theme: "all", count: "20" }
 });
 
 let state = loadState();
@@ -812,77 +761,6 @@ function themes() {
   return Array.from(new Set(WORDS.map((w) => w.theme)));
 }
 
-/* ============================================================
-   ОЗВУЧКА (Web Speech API)
-   Вепсского голоса в браузерах обычно нет, поэтому слово
-   читается доступным голосом с настройкой под вепсскую
-   орфографию: латиница, диакритика заменяется на близкие
-   по звучанию сочетания, ударение ставится на первый слог.
-   ============================================================ */
-const speech = {
-  supported: typeof window !== "undefined" && "speechSynthesis" in window,
-  voice: null,
-  rate: 0.85
-};
-
-// Подбираем голос: сначала финский/эстонский (близкая фонетика), затем любой доступный
-function pickVoice() {
-  if (!speech.supported) return;
-  const voices = window.speechSynthesis.getVoices() || [];
-  if (!voices.length) return;
-  const preferred = ["fi", "et", "hu", "sv", "en"];
-  for (const lang of preferred) {
-    const v = voices.find((x) => (x.lang || "").toLowerCase().startsWith(lang));
-    if (v) { speech.voice = v; return; }
-  }
-  speech.voice = voices[0];
-}
-
-if (speech.supported) {
-  pickVoice();
-  window.speechSynthesis.onvoiceschanged = pickVoice;
-}
-
-// Приводим вепсское слово к виду, который синтезатор прочитает ближе к оригиналу
-function toSpeakable(word) {
-  return String(word)
-    .replace(/[’']/g, "")          // мягкий знак в записи (l', s') не читается
-    .replace(/š/g, "sh")
-    .replace(/ž/g, "zh")
-    .replace(/č/g, "ch")
-    .replace(/ä/g, "a")
-    .replace(/ö/g, "o")
-    .replace(/ü/g, "u")
-    .replace(/[^a-zA-Z ]/g, "")
-    .trim();
-}
-
-function speak(text, btn) {
-  if (!speech.supported) return;
-  const synth = window.speechSynthesis;
-  synth.cancel();
-
-  const utter = new SpeechSynthesisUtterance(toSpeakable(text));
-  if (speech.voice) {
-    utter.voice = speech.voice;
-    utter.lang = speech.voice.lang;
-  }
-  utter.rate = speech.rate;
-  utter.pitch = 1;
-
-  if (btn) {
-    btn.classList.add("speaking");
-    utter.onend = () => btn.classList.remove("speaking");
-    utter.onerror = () => btn.classList.remove("speaking");
-  }
-  synth.speak(utter);
-}
-
-function speakCurrentWord(btn) {
-  const word = session.queue[session.index];
-  if (word) speak(word.vepps, btn);
-}
-
 /* Пример употребления: показываем фразу и её перевод.
    Если у слова нет примера, блок скрывается. */
 function showExample(prefix, word) {
@@ -895,20 +773,6 @@ function showExample(prefix, word) {
   $(prefix + "ExampleVep").textContent = word.ex;
   $(prefix + "ExampleRu").textContent = word.exRu || "";
   box.classList.remove("hidden");
-}
-
-function speakExample(prefix, btn) {
-  const word = session.queue[session.index];
-  if (word && word.ex) speak(word.ex, btn);
-}
-
-function updateVoiceNote() {
-  const note = $("voiceNote");
-  if (!speech.supported) {
-    note.textContent = "Озвучка недоступна: этот браузер не поддерживает синтез речи.";
-    return;
-  }
-  note.textContent = "Озвучка работает через синтез речи браузера. Вепсского голоса в системе обычно нет, поэтому слово читается близким по фонетике голосом — как подсказка к произношению, а не эталон.";
 }
 
 function poolFor(theme) {
@@ -969,17 +833,6 @@ function initSettings() {
     saveState();
     renderPoolInfo();
   });
-
-  const autoSpeak = $("autoSpeak");
-  autoSpeak.checked = !!state.settings.autoSpeak;
-  autoSpeak.disabled = !speech.supported;
-  autoSpeak.addEventListener("change", () => {
-    state.settings.autoSpeak = autoSpeak.checked;
-    saveState();
-    // Первое включение — короткий пример, чтобы сразу услышать голос
-    if (autoSpeak.checked) speak(WORDS[0].vepps);
-  });
-  updateVoiceNote();
 }
 
 function renderPoolInfo() {
@@ -1064,7 +917,6 @@ function renderCards(word) {
   showExample("card", word);
   $("btnKnow").disabled = true;
   $("btnDontKnow").disabled = true;
-  if (state.settings.autoSpeak) speak(word.vepps, $("btnSpeakCard"));
 }
 
 function flipCard() {
@@ -1076,18 +928,6 @@ function flipCard() {
 }
 
 $("flashcard").addEventListener("click", flipCard);
-$("btnSpeakCard").addEventListener("click", (e) => {
-  e.stopPropagation(); // не переворачивать карточку при нажатии на озвучку
-  speakCurrentWord($("btnSpeakCard"));
-});
-$("btnSpeakChoice").addEventListener("click", () => speakCurrentWord($("btnSpeakChoice")));
-$("btnSpeakTyping").addEventListener("click", () => speakCurrentWord($("btnSpeakTyping")));
-$("btnSpeakExampleCard").addEventListener("click", (e) => {
-  e.stopPropagation(); // не переворачивать карточку
-  speakExample("card", $("btnSpeakExampleCard"));
-});
-$("btnSpeakExampleChoice").addEventListener("click", () => speakExample("choice", $("btnSpeakExampleChoice")));
-$("btnSpeakExampleTyping").addEventListener("click", () => speakExample("typing", $("btnSpeakExampleTyping")));
 $("flashcard").addEventListener("keydown", (e) => {
   if (e.key === " " || e.key === "Enter") { e.preventDefault(); flipCard(); }
 });
@@ -1114,7 +954,6 @@ function renderChoice(word) {
   $("choiceFeedback").className = "feedback";
   $("btnChoiceNext").classList.add("hidden");
   showExample("choice", null); // пример покажем после ответа
-  if (state.settings.autoSpeak) speak(word.vepps, $("btnSpeakChoice"));
 
   // Три неверных варианта из других слов, без повторов
   const used = new Set([word.ru]);
@@ -1183,7 +1022,6 @@ function renderTyping(word) {
   $("btnTypingCheck").classList.remove("hidden");
   $("btnTypingSkip").classList.remove("hidden");
   $("btnTypingNext").classList.add("hidden");
-  if (state.settings.autoSpeak) speak(word.vepps, $("btnSpeakTyping"));
 }
 
 function checkTyping() {
@@ -1256,7 +1094,6 @@ document.addEventListener("keydown", (e) => {
   if ($("view-session").classList.contains("hidden")) return;
   if (e.key === "1") answerCard(true);
   if (e.key === "2") answerCard(false);
-  if (e.key === "s" || e.key === "ы") speakCurrentWord($("btnSpeakCard"));
 });
 
 /* --- Завершение сессии --- */
@@ -1283,22 +1120,9 @@ function finishSession() {
       const li = document.createElement("li");
       const left = document.createElement("span");
       left.className = "left";
-      const wordRow = document.createElement("span");
-      wordRow.className = "word-row";
       const wordSpan = document.createElement("span");
       wordSpan.textContent = w.vepps;
-      wordRow.appendChild(wordSpan);
-      if (speech.supported) {
-        const sb = document.createElement("button");
-        sb.type = "button";
-        sb.className = "speak-btn small";
-        sb.textContent = "🔊";
-        sb.title = "Прослушать слово";
-        sb.setAttribute("aria-label", "Прослушать слово " + w.vepps);
-        sb.addEventListener("click", () => speak(w.vepps, sb));
-        wordRow.appendChild(sb);
-      }
-      left.appendChild(wordRow);
+      left.appendChild(wordSpan);
       if (w.ex) {
         const ex = document.createElement("span");
         ex.className = "ex";
@@ -1369,7 +1193,6 @@ $("btnReset").addEventListener("click", () => {
   if (!confirm("Удалить весь прогресс? Это действие нельзя отменить.")) return;
   state = defaultState();
   saveState();
-  if (speech.supported) window.speechSynthesis.cancel();
   initSettings();
   renderStats();
   renderPoolInfo();
